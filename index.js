@@ -5,12 +5,14 @@ import minimist from 'minimist';
 
 import { generateId, updateVersion } from './api.js';
 
+const MAX_IDS = 100;
+
 // const { version } = require('./package.json');
 // const appVersion = version;
 
 (async () => {
 	let appVersion = '';
-	const packageJson = await fs.promises.readFile('./package.json');
+	const packageJson = await fs.promises.readFile(new URL('./package.json', import.meta.url));
 	const json = JSON.parse(packageJson);
 	appVersion = json.version;
 
@@ -46,7 +48,8 @@ library-cli <options>
 	const version = `
 library-cli version '${appVersion}'`;
 
-	const args = minimist(process.argv.slice(2));
+	// The alphabet must stay a string: nanoid never returns if it is given a number.
+	const args = minimist(process.argv.slice(2), { string: [ 'custom', 'c' ] });
 
 	let cmd = 'generate' || 'help';
 
@@ -61,7 +64,7 @@ library-cli version '${appVersion}'`;
 
 	let number = 1;
 	if (args.number || args.n)
-		number = args.number || args.n;
+		number = Math.min(args.number || args.n, MAX_IDS);
 
 	let length = null;
 
@@ -101,19 +104,19 @@ library-cli version '${appVersion}'`;
 			// apiArgs.major = Number(packageJson.version_major || 0);
 			// console.log(`major: ${major}`);
 			if ((args.major !== null && args.major !== undefined) || (args.ma !== null && args.ma !== undefined))
-				apiArgs.major = args.major || args.ma;
+				apiArgs.major = args.major ?? args.ma;
 			// console.log(`major.args: ${major}`);
 
 			// apiArgs.minor = Number(packageJson.version_minor || 0);
 			// console.log(`minor: ${minor}`);
 			if ((args.minor !== null && args.minor !== undefined) || (args.mi !== null && args.mi !== undefined))
-				apiArgs.minor = args.minor || args.mi;
+				apiArgs.minor = args.minor ?? args.mi;
 			// console.log(`minor.args: ${minor}`);
 
 			// apiArgs.patch = Number(packageJson.version_patch || 0);
 			// console.log(`patch: ${patch}`);
 			if ((args.patch !== null && args.patch !== undefined) || (args.p !== null && args.p !== undefined))
-				apiArgs.patch = args.patch || args.p;
+				apiArgs.patch = args.patch ?? args.p;
 			// console.log(`patch.args: ${patch}`);
 
 			// console.log(`patch: ${patch}`);
@@ -141,6 +144,8 @@ library-cli version '${appVersion}'`;
 			const results = await updateVersion(apiArgs);
 			if (results.message || results.error)
 				console.log(results.success ? results.message ? results.message : '' : results.error ? results.error : 'failed');
+			if (!results.success)
+				process.exitCode = 1;
 
 			break;
 

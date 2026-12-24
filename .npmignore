@@ -11,3 +11,4 @@ version.sh
 .npmignore
 .github
 .npmrc
+test

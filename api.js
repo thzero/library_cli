@@ -75,13 +75,13 @@ export async function updateVersion(args) {
 	packageJson = JSON.parse(packageJson);
 	// console.log(packageJson);
 
-	if (!args.major)
+	if (_isMissing(args.major))
 		args.major = Number(packageJson.version_major || 0);
 	// console.log(args);
-	if (!args.minor)
+	if (_isMissing(args.minor))
 		args.minor = Number(packageJson.version_minor || 0);
 	// console.log(args);
-	if (!args.patch)
+	if (_isMissing(args.patch))
 		args.patch = Number(packageJson.version_patch || 0);
 	// console.log(args);
 	if (!args.date)
@@ -113,12 +113,17 @@ export async function updateVersion(args) {
 	const output = JSON.stringify(packageJson, null, 2);
 	// console.log(output);
 	try {
-		fs.promises.writeFile(packagePath, output);
+		await fs.promises.writeFile(packagePath, output);
 	}
 	catch (err) {
 		return { success: false, error: err };
 	}
 	return { success: true, message: `Updated version with '${args.major}.${args.minor}.${args.patch}', '${args.date}'.` };
+}
+
+// 0 is a valid version part, so it does not count as missing.
+function _isMissing(value) {
+	return !value && value !== 0;
 }
 
 function _isEmpty(value) {
